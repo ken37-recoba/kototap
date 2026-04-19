@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  font-family: theme("fontFamily.body");
+  color: #1f2937;
+  background:
+    radial-gradient(1200px 500px at 50% -200px, rgba(94, 200, 255, 0.18), transparent),
+    radial-gradient(800px 400px at 100% 100%, rgba(255, 146, 119, 0.15), transparent),
+    #fafbff;
+  min-height: 100%;
+}
+
+/* Soft focus ring on interactive elements. */
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #5ec8ff;
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+/* Nicer scrollbar inside the explain panel on Chrome. */
+.kid-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.kid-scroll::-webkit-scrollbar-thumb {
+  background: #cef0ff;
+  border-radius: 8px;
+}
