@@ -1,31 +1,95 @@
 "use client";
 
-import { useCharacter, getCharacterConfig } from "@/lib/characters";
+import { useEffect, useRef, useState } from "react";
+import {
+  CHARACTERS,
+  getStoredCharacter,
+  pickRandom,
+  type CharacterId,
+} from "@/lib/characters";
+import { speak } from "@/lib/speech";
+import { playTap } from "@/lib/sounds";
+import { getStoredLang } from "@/lib/i18n";
 
-/**
- * Minimal mascot — just the emoji with a rounded background in the
- * character's accent colour. The existing ai_test_prep app has a much
- * richer SVG mascot; we can drop that in later. This keeps the scaffold
- * small and self-contained.
- */
-export function Mascot({
-  size = 48,
-  animate = true,
-}: {
+const ANIMATIONS = ["wobble", "jump", "spin", "squish", "shake"] as const;
+type Anim = (typeof ANIMATIONS)[number];
+
+interface Props {
   size?: number;
+  characterId?: CharacterId;
+  /** タップで表情/アニメ/声を出すか。デフォルト true */
+  interactive?: boolean;
+  /** 旧API互換。false で interactive も無効化 */
   animate?: boolean;
-}) {
-  const [id] = useCharacter();
-  const cfg = getCharacterConfig(id);
+}
+
+export function Mascot({ size = 48, characterId, interactive, animate }: Props) {
+  const isInteractive =
+    interactive !== undefined ? interactive : animate !== false;
+
+  const [id, setId] = useState<CharacterId>(characterId ?? "hoppi");
+  const [face, setFace] = useState<string>("");
+  const [anim, setAnim] = useState<Anim | null>(null);
+  const resetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!characterId) setId(getStoredCharacter());
+  }, [characterId]);
+
+  useEffect(() => {
+    setFace(CHARACTERS[id].emoji);
+  }, [id]);
+
+  const handleTap = () => {
+    if (!isInteractive) return;
+    const c = CHARACTERS[id];
+
+    const nextFace = pickRandom(c.expressions, face);
+    setFace(nextFace);
+
+    const nextAnim = pickRandom<Anim>([...ANIMATIONS], anim ?? undefined);
+    setAnim(null);
+    requestAnimationFrame(() => setAnim(nextAnim));
+
+    // まず効果音
+    playTap(id);
+
+    // 少し遅らせて挨拶ボイス（効果音とかぶらないように）
+    const lang = getStoredLang();
+    const phrase =
+      lang === "ja" ? pickRandom(c.greetingsJa) : pickRandom(c.greetingsEn);
+    const voice = lang === "ja" ? c.voiceJa : c.voiceEn;
+    setTimeout(() => {
+      try {
+        speak(phrase, voice);
+      } catch {
+        /* ignore */
+      }
+    }, 180);
+
+    if (resetRef.current) clearTimeout(resetRef.current);
+    resetRef.current = setTimeout(() => {
+      setFace(CHARACTERS[id].emoji);
+      setAnim(null);
+    }, 900);
+  };
+
+  const c = CHARACTERS[id];
+
   return (
-    <div
-      className={`inline-flex items-center justify-center rounded-full ${cfg.accent} ${
-        animate ? "transition-transform hover:scale-110" : ""
-      }`}
-      style={{ width: size, height: size, fontSize: size * 0.6 }}
-      aria-hidden
+    <button
+      type="button"
+      aria-label={`${c.name} をタップ`}
+      onClick={handleTap}
+      className={[
+        "inline-flex items-center justify-center rounded-full select-none",
+        c.bg,
+        isInteractive ? "cursor-pointer active:scale-95 transition-transform" : "",
+        anim ? `anim-${anim}` : "",
+      ].join(" ")}
+      style={{ width: size, height: size, fontSize: size * 0.6, lineHeight: 1 }}
     >
-      <span>{cfg.emoji}</span>
-    </div>
+      <span aria-hidden>{face || c.emoji}</span>
+    </button>
   );
 }

@@ -2,10 +2,6 @@
 
 /**
  * Simple global mute toggle + tiny WebAudio tap sounds per character.
- *
- * The Mascot / TappableText / ExplainPanel all read `isMuted()` before
- * playing anything, and components can subscribe to changes so the mute
- * button stays in sync across the app.
  */
 
 const MUTE_KEY = "kototap-muted";
@@ -70,7 +66,7 @@ function getCtx(): AudioContext | null {
   return ctx;
 }
 
-export type TapStyle = "hoppi" | "drago";
+export type TapStyle = "hoppi" | "drago" | "poyo";
 
 export function playTap(style: TapStyle = "hoppi") {
   if (isMuted()) return;
@@ -78,13 +74,15 @@ export function playTap(style: TapStyle = "hoppi") {
   if (!c) return;
   try {
     if (style === "hoppi") {
-      // two cute high tones
       playTone(c, 880, 0.08, "sine", 0.15);
       setTimeout(() => playTone(c, 1320, 0.09, "sine", 0.13), 60);
-    } else {
-      // low swoop
+    } else if (style === "drago") {
       playSweep(c, 220, 140, 0.25, "sawtooth", 0.18);
       playTone(c, 440, 0.2, "triangle", 0.07);
+    } else {
+      // poyo: bouncy squish
+      playSweep(c, 600, 1100, 0.1, "sine", 0.16);
+      setTimeout(() => playSweep(c, 1100, 500, 0.14, "sine", 0.12), 80);
     }
   } catch {
     // ignore

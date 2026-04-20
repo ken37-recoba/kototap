@@ -1,141 +1,122 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import type { SpeechOptions } from "./speech";
 
-export type CharacterId = "hoppi" | "drago";
+export type CharacterId = "hoppi" | "drago" | "poyo";
 
-export interface CharacterConfig {
+export interface CharacterDef {
   id: CharacterId;
   name: string;
   emoji: string;
-  /** Voice for English utterances. */
-  voiceEn: Required<
-    Pick<SpeechOptions, "pitch" | "rate" | "volume" | "preferredVoices" | "lang">
-  >;
-  /** Voice for Japanese utterances. */
-  voiceJa: Required<
-    Pick<SpeechOptions, "pitch" | "rate" | "volume" | "preferredVoices" | "lang">
-  >;
-  /** Accent colour class (bg-*). */
-  accent: string;
+  /** タップで切り替わる表情バリエーション（ランダム選択） */
+  expressions: string[];
+  /** タップで再生するランダム挨拶 */
+  greetingsJa: string[];
+  greetingsEn: string[];
+  /** speech.ts にそのまま渡せる音声設定 */
+  voiceEn: SpeechOptions;
+  voiceJa: SpeechOptions;
+  bg: string;
+  ring: string;
 }
 
-export const CHARACTERS: Record<CharacterId, CharacterConfig> = {
+export const CHARACTERS: Record<CharacterId, CharacterDef> = {
   hoppi: {
     id: "hoppi",
     name: "Hoppi",
     emoji: "🦉",
+    expressions: ["🦉", "😄", "🤩", "😮", "🥰", "🤔", "😴", "😆", "🙂"],
+    greetingsJa: ["やっほー！", "こんにちは！", "いっしょに読もう！", "いいね！", "おもしろいね〜", "わーい！"],
+    greetingsEn: ["Hi there!", "Let's read!", "Cool!", "Hello!", "Nice one!", "Yay!"],
     voiceEn: {
-      pitch: 1.35,
-      rate: 0.98,
-      volume: 0.9,
-      preferredVoices: [
-        "Samantha",
-        "Karen",
-        "Moira",
-        "Tessa",
-        "Fiona",
-        "Google UK English Female",
-        "Google US English",
-        "Microsoft Aria",
-        "Microsoft Zira",
-      ],
       lang: "en-US",
+      pitch: 1.35,
+      rate: 1.0,
+      preferredVoices: ["Samantha", "Karen", "Google UK English Female", "Microsoft Aria"],
     },
     voiceJa: {
+      lang: "ja-JP",
       pitch: 1.2,
       rate: 1.0,
-      volume: 0.9,
-      preferredVoices: ["Kyoko", "Google 日本語", "Microsoft Nanami", "Microsoft Ayumi"],
-      lang: "ja-JP",
+      preferredVoices: ["Kyoko", "O-ren", "Google 日本語", "Microsoft Nanami"],
     },
-    accent: "bg-coral-400",
+    bg: "bg-amber-100",
+    ring: "ring-amber-300",
   },
   drago: {
     id: "drago",
     name: "Drago",
     emoji: "🐉",
+    expressions: ["🐉", "😎", "😤", "🔥", "😏", "💪", "🤨", "😼"],
+    greetingsJa: ["やあ。", "いくぞ。", "おもしろい。", "なるほどな。", "よし。", "グオー！"],
+    greetingsEn: ["Hey.", "Let's go.", "Interesting.", "Roar!", "All right.", "Nice."],
     voiceEn: {
-      pitch: 0.6,
-      rate: 0.9,
-      volume: 1.0,
-      preferredVoices: [
-        "Daniel",
-        "Alex",
-        "Fred",
-        "Oliver",
-        "Arthur",
-        "Google UK English Male",
-        "Microsoft David",
-        "Microsoft Guy",
-      ],
       lang: "en-US",
+      pitch: 0.6,
+      rate: 0.95,
+      preferredVoices: ["Daniel", "Oliver", "Aaron", "Google UK English Male", "Microsoft Guy"],
     },
     voiceJa: {
-      pitch: 0.75,
-      rate: 0.92,
-      volume: 1.0,
-      preferredVoices: ["Otoya", "Hattori", "Google 日本語", "Microsoft Keita"],
       lang: "ja-JP",
+      pitch: 0.75,
+      rate: 0.95,
+      preferredVoices: ["Otoya", "Hattori", "Microsoft Ichiro"],
     },
-    accent: "bg-emerald2-400",
+    bg: "bg-emerald-100",
+    ring: "ring-emerald-300",
+  },
+  poyo: {
+    id: "poyo",
+    name: "Poyo",
+    emoji: "🟢",
+    expressions: ["🟢", "😊", "🤗", "😋", "🥹", "😝", "🤪", "☺️", "😚"],
+    greetingsJa: ["ぽよ〜！", "ぷにっ！", "えへへ！", "たのしい！", "ぷるぷる〜", "ぷよん！"],
+    greetingsEn: ["Boing!", "Hi!", "Wheee!", "Yay!", "Squish!", "Bouncy!"],
+    voiceEn: {
+      lang: "en-US",
+      pitch: 1.6,
+      rate: 1.1,
+      preferredVoices: ["Karen", "Moira", "Tessa", "Google UK English Female"],
+    },
+    voiceJa: {
+      lang: "ja-JP",
+      pitch: 1.5,
+      rate: 1.1,
+      preferredVoices: ["Kyoko", "O-ren", "Google 日本語"],
+    },
+    bg: "bg-lime-100",
+    ring: "ring-lime-300",
   },
 };
 
-// ——— Preference store ————————————————————————————————
+export const CHARACTER_ORDER: CharacterId[] = ["hoppi", "drago", "poyo"];
 
 const KEY = "kototap-character";
-let current: CharacterId = "hoppi";
-let initialized = false;
-const listeners = new Set<(c: CharacterId) => void>();
 
-export function initCharacterPref() {
-  if (typeof window === "undefined" || initialized) return;
-  initialized = true;
-  try {
-    const v = window.localStorage.getItem(KEY);
-    if (v === "hoppi" || v === "drago") current = v;
-  } catch {
-    // ignore
-  }
+export function getStoredCharacter(): CharacterId {
+  if (typeof window === "undefined") return "hoppi";
+  const v = localStorage.getItem(KEY);
+  if (v === "hoppi" || v === "drago" || v === "poyo") return v;
+  return "hoppi";
 }
 
+export function setStoredCharacter(id: CharacterId): void {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(KEY, id);
+}
+
+/** 現在選択中のキャラの config（localStorage から読む）。既存 ExplainPanel が使用。 */
+export function getCharacterConfig(): CharacterDef {
+  return CHARACTERS[getStoredCharacter()];
+}
+
+/** 現在選択中のキャラ ID（playTap に渡す）。既存 TappableText が使用。 */
 export function getCharacter(): CharacterId {
-  return current;
+  return getStoredCharacter();
 }
 
-export function getCharacterConfig(id?: CharacterId): CharacterConfig {
-  return CHARACTERS[id ?? current];
-}
-
-export function setCharacter(id: CharacterId) {
-  if (current === id) return;
-  current = id;
-  try {
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(KEY, id);
-    }
-  } catch {
-    // ignore
-  }
-  listeners.forEach((fn) => fn(id));
-}
-
-export function subscribeCharacter(fn: (c: CharacterId) => void): () => void {
-  listeners.add(fn);
-  return () => {
-    listeners.delete(fn);
-  };
-}
-
-export function useCharacter(): [CharacterId, (c: CharacterId) => void] {
-  const [c, setC] = useState<CharacterId>(() => getCharacter());
-  useEffect(() => {
-    initCharacterPref();
-    setC(getCharacter());
-    const unsub = subscribeCharacter(setC);
-    return unsub;
-  }, []);
-  return [c, setCharacter];
+export function pickRandom<T>(arr: T[], avoid?: T): T {
+  if (arr.length === 0) throw new Error("empty array");
+  if (arr.length === 1) return arr[0];
+  const filtered = avoid !== undefined ? arr.filter((x) => x !== avoid) : arr;
+  const pool = filtered.length > 0 ? filtered : arr;
+  return pool[Math.floor(Math.random() * pool.length)];
 }
