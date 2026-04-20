@@ -438,3 +438,4 @@ export default function Mascot({
     </div>
   );
 }
+export { Mascot };

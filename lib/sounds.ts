@@ -2,6 +2,41 @@
 
 export type TapStyle = "hoppi" | "drago" | "poyo";
 
+const MUTE_KEY = "kototap-muted";
+const muteListeners: Set<(m: boolean) => void> = new Set();
+let mutedCache: boolean | null = null;
+
+function readMuted(): boolean {
+  if (typeof window === "undefined") return false;
+  if (mutedCache !== null) return mutedCache;
+  try { mutedCache = window.localStorage.getItem(MUTE_KEY) === "1"; }
+  catch { mutedCache = false; }
+  return mutedCache;
+}
+
+export function initSoundPref(): void {
+  if (typeof window === "undefined") return;
+  try { mutedCache = window.localStorage.getItem(MUTE_KEY) === "1"; }
+  catch { mutedCache = false; }
+}
+
+export function isMuted(): boolean { return readMuted(); }
+
+export function toggleMuted(): boolean {
+  const next = !readMuted();
+  mutedCache = next;
+  if (typeof window !== "undefined") {
+    try { window.localStorage.setItem(MUTE_KEY, next ? "1" : "0"); } catch {}
+  }
+  muteListeners.forEach((fn) => { try { fn(next); } catch {} });
+  return next;
+}
+
+export function subscribeMuted(fn: (m: boolean) => void): () => void {
+  muteListeners.add(fn);
+  return () => { muteListeners.delete(fn); };
+}
+
 let ctx: AudioContext | null = null;
 function getCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -14,19 +49,15 @@ function getCtx(): AudioContext | null {
       ctx = new Ctor();
     }
     return ctx;
-  } catch {
-    return null;
-  }
+  } catch { return null; }
 }
 
 function tone(freq: number, durMs: number, type: OscillatorType = "sine", startDelayMs = 0, gain = 0.15) {
-  const c = getCtx();
-  if (!c) return;
+  const c = getCtx(); if (!c) return;
   const now = c.currentTime + startDelayMs / 1000;
   const osc = c.createOscillator();
   const g = c.createGain();
-  osc.type = type;
-  osc.frequency.value = freq;
+  osc.type = type; osc.frequency.value = freq;
   g.gain.value = 0;
   osc.connect(g).connect(c.destination);
   g.gain.setValueAtTime(0, now);
@@ -37,8 +68,7 @@ function tone(freq: number, durMs: number, type: OscillatorType = "sine", startD
 }
 
 function sweep(from: number, to: number, durMs: number, type: OscillatorType = "sawtooth", gain = 0.12) {
-  const c = getCtx();
-  if (!c) return;
+  const c = getCtx(); if (!c) return;
   const now = c.currentTime;
   const osc = c.createOscillator();
   const g = c.createGain();
@@ -55,6 +85,7 @@ function sweep(from: number, to: number, durMs: number, type: OscillatorType = "
 }
 
 export function playTap(style: TapStyle = "hoppi"): void {
+  if (readMuted()) return;
   try {
     if (style === "hoppi") {
       tone(880, 120, "sine", 0, 0.16);

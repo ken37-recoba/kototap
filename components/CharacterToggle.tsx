@@ -41,3 +41,4 @@ export default function CharacterToggle() {
     </button>
   );
 }
+export { CharacterToggle };
