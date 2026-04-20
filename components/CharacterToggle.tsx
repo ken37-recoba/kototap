@@ -2,46 +2,42 @@
 
 import { useEffect, useState } from "react";
 import {
-  CHARACTERS,
   CHARACTER_ORDER,
+  CHARACTERS,
+  CharacterId,
   getStoredCharacter,
   setStoredCharacter,
   subscribeCharacter,
-  type CharacterId,
 } from "@/lib/characters";
 import { CharacterAvatar } from "./CharacterAvatar";
 
-interface Props {
-  onChange?: (id: CharacterId) => void;
-}
-
-export function CharacterToggle({ onChange }: Props) {
+export default function CharacterToggle() {
   const [id, setId] = useState<CharacterId>("hoppi");
 
   useEffect(() => {
     setId(getStoredCharacter());
     const unsub = subscribeCharacter((next) => setId(next));
-    return unsub;
+    return () => { unsub(); };
   }, []);
 
-  const cycle = () => {
-    const i = CHARACTER_ORDER.indexOf(id);
-    const next = CHARACTER_ORDER[(i + 1) % CHARACTER_ORDER.length];
-    setStoredCharacter(next);
-    onChange?.(next);
-  };
+  const cur = CHARACTERS[id];
 
-  const c = CHARACTERS[id];
+  const cycle = () => {
+    const idx = CHARACTER_ORDER.indexOf(id);
+    const next = CHARACTER_ORDER[(idx + 1) % CHARACTER_ORDER.length];
+    setStoredCharacter(next);
+    setId(next);
+  };
 
   return (
     <button
       type="button"
       onClick={cycle}
-      className={`rounded-full border-2 border-gray-200 ${c.bg} px-3 py-1.5 font-bold shadow-kid flex items-center gap-1.5 kt-avatar-shadow`}
-      aria-label={`キャラクター切替（今は ${c.name}）`}
+      aria-label={`キャラ切り替え (${cur.name})`}
+      className="inline-flex items-center gap-2 px-2 py-1 rounded-full border border-slate-300 bg-white/70 hover:bg-white shadow-sm text-sm"
     >
       <CharacterAvatar id={id} size={24} />
-      <span className="text-xs">🔄</span>
+      <span className="font-medium text-slate-700">{cur.name}</span>
     </button>
   );
 }
