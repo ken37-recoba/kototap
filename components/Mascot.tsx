@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
   CHARACTERS,
-  SLIME_TOKEN,
   getStoredCharacter,
   pickRandom,
   subscribeCharacter,
@@ -12,7 +11,7 @@ import {
 import { speak } from "@/lib/speech";
 import { playTap } from "@/lib/sounds";
 import { getStoredLang } from "@/lib/i18n";
-import { SlimeAvatar } from "./SlimeAvatar";
+import { CharacterAvatar } from "./CharacterAvatar";
 
 const ANIMATIONS = ["wobble", "jump", "spin", "squish", "shake"] as const;
 type Anim = (typeof ANIMATIONS)[number];
@@ -33,7 +32,6 @@ export function Mascot({ size = 48, characterId, interactive, animate }: Props) 
   const [anim, setAnim] = useState<Anim | null>(null);
   const resetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // prop 指定がなければ localStorage に追従
   useEffect(() => {
     if (characterId) {
       setId(characterId);
@@ -44,7 +42,6 @@ export function Mascot({ size = 48, characterId, interactive, animate }: Props) 
     return unsub;
   }, [characterId]);
 
-  // キャラが変わったら表情を本体に戻す
   useEffect(() => {
     setFace(CHARACTERS[id].emoji);
     setAnim(null);
@@ -79,7 +76,7 @@ export function Mascot({ size = 48, characterId, interactive, animate }: Props) 
   };
 
   const c = CHARACTERS[id];
-  const showSlime = face === SLIME_TOKEN;
+  const isBase = face === c.emoji;
 
   return (
     <button
@@ -89,20 +86,17 @@ export function Mascot({ size = 48, characterId, interactive, animate }: Props) 
       className={[
         "inline-flex items-center justify-center rounded-full select-none overflow-hidden",
         c.bg,
+        "kt-avatar-shadow",
         isInteractive ? "cursor-pointer active:scale-95 transition-transform" : "",
+        isBase && !anim ? "kt-idle-bob" : "",
         anim ? `anim-${anim}` : "",
       ].join(" ")}
-      style={{
-        width: size,
-        height: size,
-        fontSize: size * 0.62,
-        lineHeight: 1,
-      }}
+      style={{ width: size, height: size, fontSize: size * 0.62, lineHeight: 1 }}
     >
-      {showSlime ? (
-        <SlimeAvatar size={size * 0.92} />
+      {isBase ? (
+        <CharacterAvatar id={id} size={Math.round(size * 0.95)} />
       ) : (
-        <span aria-hidden>{face || c.emoji}</span>
+        <span aria-hidden>{face}</span>
       )}
     </button>
   );

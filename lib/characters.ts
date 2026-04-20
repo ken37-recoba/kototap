@@ -15,10 +15,14 @@ export interface CharacterDef {
   ring: string;
 }
 
+export const HOPPI_TOKEN = "__kt_hoppi__";
+export const DRAGO_TOKEN = "__kt_drago__";
+export const SLIME_TOKEN = "__kt_slime__";
+
 export const CHARACTERS: Record<CharacterId, CharacterDef> = {
   hoppi: {
-    id: "hoppi", name: "Hoppi", emoji: "🦉",
-    expressions: ["🦉", "😄", "🤩", "😮", "🥰", "🤔", "😴", "😆", "🙂"],
+    id: "hoppi", name: "Hoppi", emoji: HOPPI_TOKEN,
+    expressions: [HOPPI_TOKEN, "😄", "🤩", "😮", "🥰", "🤔", "😴", "😆", "🙂"],
     greetingsJa: ["やっほー！", "こんにちは！", "いっしょに読もう！", "いいね！", "おもしろいね〜", "わーい！"],
     greetingsEn: ["Hi there!", "Let's read!", "Cool!", "Hello!", "Nice one!", "Yay!"],
     voiceEn: { lang: "en-US", pitch: 1.35, rate: 1.0, preferredVoices: ["Samantha", "Karen", "Google UK English Female", "Microsoft Aria"] },
@@ -26,8 +30,8 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     bg: "bg-amber-100", ring: "ring-amber-300",
   },
   drago: {
-    id: "drago", name: "Drago", emoji: "🐉",
-    expressions: ["🐉", "😎", "😤", "🔥", "😏", "💪", "🤨", "😼"],
+    id: "drago", name: "Drago", emoji: DRAGO_TOKEN,
+    expressions: [DRAGO_TOKEN, "😎", "😤", "🔥", "😏", "💪", "🤨", "😼"],
     greetingsJa: ["やあ。", "いくぞ。", "おもしろい。", "なるほどな。", "よし。", "グオー！"],
     greetingsEn: ["Hey.", "Let's go.", "Interesting.", "Roar!", "All right.", "Nice."],
     voiceEn: { lang: "en-US", pitch: 0.6, rate: 0.95, preferredVoices: ["Daniel", "Oliver", "Aaron", "Google UK English Male", "Microsoft Guy"] },
@@ -35,8 +39,8 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     bg: "bg-emerald-100", ring: "ring-emerald-300",
   },
   poyo: {
-    id: "poyo", name: "Poyo", emoji: "__SLIME_SVG__",
-    expressions: ["__SLIME_SVG__", "😊", "🤗", "😋", "🥹", "😝", "🤪", "☺️", "😚", "🥰"],
+    id: "poyo", name: "Poyo", emoji: SLIME_TOKEN,
+    expressions: [SLIME_TOKEN, "😊", "🤗", "😋", "🥹", "😝", "🤪", "☺️", "😚", "🥰"],
     greetingsJa: ["ぽよ〜！", "ぷにっ！", "えへへ！", "たのしい！", "ぷるぷる〜", "ぷよん！"],
     greetingsEn: ["Boing!", "Hi!", "Wheee!", "Yay!", "Squish!", "Bouncy!"],
     voiceEn: { lang: "en-US", pitch: 1.6, rate: 1.1, preferredVoices: ["Karen", "Moira", "Tessa", "Google UK English Female"] },
@@ -46,7 +50,6 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
 };
 
 export const CHARACTER_ORDER: CharacterId[] = ["hoppi", "drago", "poyo"];
-export const SLIME_TOKEN = "__SLIME_SVG__";
 
 const KEY = "kototap-character";
 const listeners = new Set<(id: CharacterId) => void>();
@@ -57,26 +60,21 @@ export function getStoredCharacter(): CharacterId {
   if (v === "hoppi" || v === "drago" || v === "poyo") return v;
   return "hoppi";
 }
-
 export function setStoredCharacter(id: CharacterId): void {
   if (typeof window === "undefined") return;
   localStorage.setItem(KEY, id);
   listeners.forEach((fn) => fn(id));
 }
-
 export function subscribeCharacter(fn: (id: CharacterId) => void): () => void {
   listeners.add(fn);
   return () => { listeners.delete(fn); };
 }
-
 export function getCharacterConfig(): CharacterDef {
   return CHARACTERS[getStoredCharacter()];
 }
-
 export function getCharacter(): CharacterId {
   return getStoredCharacter();
 }
-
 export function pickRandom<T>(arr: T[], avoid?: T): T {
   if (arr.length === 0) throw new Error("empty array");
   if (arr.length === 1) return arr[0];

@@ -71,3 +71,13 @@ textarea:focus-visible {
 .anim-spin   { animation: kt-spin   0.8s ease-in-out; }
 .anim-squish { animation: kt-squish 0.6s ease-in-out; }
 .anim-shake  { animation: kt-shake  0.55s ease-in-out; }
+
+/* Mascot 3D effects */
+.kt-avatar-shadow {
+  filter: drop-shadow(0 3px 3px rgba(0,0,0,0.18));
+}
+@keyframes kt-idle-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+.kt-idle-bob { animation: kt-idle-bob 2.8s ease-in-out infinite; }
